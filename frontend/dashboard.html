@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bantay Barangay - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <ul>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="records.html">Incident Records</a></li>
+        <li><a href="add-rep.html">Add Incident</a></li>
+        <li><a href="rep-details.html">Reporters</a></li>
+        <li><a href="#">LogOut</a></li>
+    </ul>
+  </nav>
+
+  <main class="main-content">
+    <h1>Bantay Barangay – Dashboard</h1>
+
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="number" id="totalReports">—</div>
+        <div class="label">Total Incident Reports</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="number" id="pending">—</div>
+        <div class="label">Pending Reports</div>
+      </div>
+      <div class="stat-card green">
+        <div class="number" id="resolved">—</div>
+        <div class="label">Resolved Reports</div>
+      </div>
+      <div class="stat-card red">
+        <div class="number" id="closed">—</div>
+        <div class="label">Closed Reports</div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <h3 style="margin-bottom: 1rem; color: #374151;">Recent Reports</h3>
+      <div id="tableContainer" class="loading">Loading...</div>
+    </div>
+  </main>
+
+  <script>
+    const API_URL = 'http://localhost:5000/api';
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`${API_URL}/reports`);
+        const reports = await res.json();
+
+        document.getElementById('totalReports').textContent = reports.length;
+        document.getElementById('pending').textContent = reports.filter(r => r.report_status === 'Pending').length || 0;
+        document.getElementById('resolved').textContent = reports.filter(r => r.report_status === 'Addressed' || r.report_status === 'Resolved').length || 0;
+        document.getElementById('closed').textContent = reports.filter(r => r.report_status === 'Closed').length || 0;
+
+        const container = document.getElementById('tableContainer');
+        if (reports.length === 0) {
+          container.innerHTML = '<p style="text-align:center; color:#64748b;">No reports yet.</p>';
+          return;
+        }
+
+        const recent = reports.slice(0, 5);
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>Report ID</th>
+                <th>Reporter</th>
+                <th>Category</th>
+                <th>Date Reported</th>
+                <th>Time Reported</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        recent.forEach(r => {
+          html += `
+            <tr>
+              <td>${r.report_id}</td>
+              <td>${r.first_name || 'Unknown'} ${r.last_name || ''}</td>
+              <td>${r.incident_cat || '-'}</td>
+              <td>${r.date_reported || '-'}</td>
+              <td>${r.time_reported || '-'}</td>
+              <td>${r.report_status || 'Pending'}</td>
+            </tr>
+          `;
+        });
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+      } catch (err) {
+        document.getElementById('tableContainer').innerHTML = '<p style="color:red; text-align:center;">⚠️ Server not running</p>';
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
